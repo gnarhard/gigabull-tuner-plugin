@@ -3,6 +3,7 @@
 
 #include "../source/dsp/NoteMath.h"
 #include "../source/dsp/PitchDetector.h"
+#include "../source/dsp/MeterBallistics.h"
 #include "../source/dsp/TunerTracker.h"
 
 #include <cmath>
@@ -198,6 +199,37 @@ void testTrackerHysteresisHoldAndSmoothing()
     tracker.update ({}, 440.0, 0.4);
     expect (! tracker.display().hasNote, "the note clears after the hold time");
 }
+
+// Bug: the bar points the wrong way, moves differently at another frame rate, ignores Hold, or never falls back.
+void testMeterBallisticsFollowFallBackAndHold()
+{
+    MeterBallistics at60, at240;
+    at60.setTarget (true, -20.0);
+    at240.setTarget (true, -20.0);
+    for (int frame = 0; frame < 6; ++frame)
+        at60.advance (1.0 / 60.0);
+    for (int frame = 0; frame < 24; ++frame)
+        at240.advance (1.0 / 240.0);
+    expect (at60.position() < 0.0 && at60.position() > -20.0, "a flat string moves the bar left, part of the way after 0.1 s");
+    expect (std::abs (at60.position() - at240.position()) < 1.0e-9, "the bar moves the same at 60 and 240 frames a second");
+    expect (at60.position() < -19.0 && at60.brightness() > 0.95, "within 0.1 s it is nearly there and fully lit");
+
+    at60.setTarget (true, 15.0);
+    at60.advance (0.25);
+    expect (std::abs (at60.position() - 15.0) < 0.01, "a sharp string moves it right, to the reading");
+
+    const auto beforeHold = at60.position();
+    at60.setHeld (true);
+    at60.setTarget (false, 0.0);
+    at60.advance (1.0);
+    expect (at60.position() == beforeHold && at60.brightness() > 0.95, "Hold freezes the bar");
+
+    at60.setHeld (false);
+    at60.advance (0.12);
+    expect (at60.position() > 0.0 && at60.position() < 15.0 && at60.brightness() < 0.5, "after the note it falls back and fades");
+    at60.advance (1.0);
+    expect (std::abs (at60.position()) < 0.01 && at60.brightness() < 0.01, "and rests at zero, dark");
+}
 } // namespace
 
 int main()
@@ -210,6 +242,7 @@ int main()
         { "silence and noise", testSilenceAndNoiseShowNoPitch },
         { "note math", testNoteMathNamesNotesAndHonoursTheReference },
         { "tracker", testTrackerHysteresisHoldAndSmoothing },
+        { "meter ballistics", testMeterBallisticsFollowFallBackAndHold },
     };
 
     for (const auto& [name, test] : tests)

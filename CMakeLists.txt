@@ -12,6 +12,7 @@ set(GIGABULL_TUNER_AAX_SDK_PATH "" CACHE PATH "An Avid AAX SDK to use instead of
 # Pitch detection: plain C++, no JUCE, so the tests build in seconds.
 add_library(GigabullTunerDsp STATIC
     source/dsp/Biquad.cpp
+    source/dsp/MeterBallistics.cpp
     source/dsp/NoteMath.cpp
     source/dsp/PitchDetector.cpp
     source/dsp/TunerTracker.cpp)
@@ -71,7 +72,9 @@ juce_add_plugin(GigabullTuner
 
 juce_add_binary_data(GigabullTunerAssets SOURCES
     assets/GigabullAccent.otf
-    assets/GigabullBlack.otf
+    assets/fonts/Rajdhani-Bold.ttf
+    assets/fonts/Rajdhani-SemiBold.ttf
+    assets/fonts/ShareTechMono-Regular.ttf
     assets/gigabull_icon.png
     assets/gigabull_logo.png)
 
@@ -80,6 +83,7 @@ target_sources(GigabullTuner PRIVATE
     source/plugin/GigabullLookAndFeel.cpp
     source/plugin/PluginEditor.cpp
     source/plugin/PluginProcessor.cpp
+    source/plugin/ScanlineOverlay.cpp
     source/plugin/TunerDisplayComponent.cpp)
 
 target_compile_definitions(GigabullTuner PUBLIC
@@ -124,6 +128,7 @@ if(GIGABULL_TUNER_BUILD_HOST_CHECK)
         source/plugin/GigabullLookAndFeel.cpp
         source/plugin/PluginEditor.cpp
         source/plugin/PluginProcessor.cpp
+        source/plugin/ScanlineOverlay.cpp
         source/plugin/TunerDisplayComponent.cpp)
     target_compile_definitions(GigabullTunerEditorCheck PRIVATE
         JucePlugin_Name="Gigabull Tuner"

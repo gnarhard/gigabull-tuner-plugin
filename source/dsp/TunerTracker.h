@@ -18,7 +18,7 @@ struct TunerDisplay
 struct TunerTrackerSettings
 {
     double holdSeconds = 0.6;       // keep showing the note this long after the string fades
-    double smoothing = 0.35;        // share of each new reading in the shown cents
+    double smoothing = 0.5;         // share of each new reading in the shown cents; the bar smooths the rest
     double inTuneCents = 2.0;
     double sameNoteCents = 60.0;    // hysteresis: a reading this close stays on the shown note
     int readingsToChangeNote = 2;   // a new note must be heard this many times in a row

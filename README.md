@@ -5,10 +5,11 @@
 A chromatic tuner plugin for guitar and bass, styled after Gigabull (the band and the game). It builds as AAX (Pro Tools), AU, VST3 and a standalone app.
 
 - **Pitch detection:** YIN with a 2 kHz low-pass, decimation and a full-rate refinement. Range 25 Hz (below a 5-string B0) to 1400 Hz. Tests hold it within 1 cent on clean tones and plucked strings.
-- **Display:** note, octave, frequency, offset in cents, a 41-segment meter from -50 to +50 cents. A reading within 2 cents shows IN TUNE.
-- **Controls:** reference pitch A4 from 430 to 450 Hz (double-click resets to 440) and a Mute switch for silent tuning. Audio passes through untouched otherwise.
+- **Pitch bar:** moves like Auto-Tune 8's pitch bar. It fills from 0 toward the reading and follows it quickly (30 ms), then falls back to 0 and fades when the note ends (120 ms), at the same speed at any frame rate. Unlike Auto-Tune, which shows the correction it applies, the direction is a tuner's: flat fills left, sharp fills right, from -50 to +50 cents.
+- **Display:** note and octave, frequency with the target frequency, offset in cents with which way to turn the peg, input level, and a signal status. A reading within 2 cents shows IN TUNE.
+- **Controls:** Hold freezes the bar and the readings, as on Auto-Tune 8. Reference pitch A4 from 430 to 450 Hz (double-click resets to 440) and a Mute switch for silent tuning. Audio passes through untouched otherwise.
 - **Cost:** the audio thread only copies samples. Analysis runs on a background thread, and only while the plugin window is open.
-- **Art:** the Gigabull Black and Accent fonts and the bull icon and pixel logo from gigabull_art and gigabull-game, with the G.N.A.R. colors from the game's theme.
+- **Look:** the retro cyberpunk HUD of the game's Auris kit and gigabull.net: amber on near-black, chamfered panels with inset header strips and corner ticks, a segmented bar with a glowing leading edge, a hex ornament, cyan `//` HUD captions, a blinking status dot, and the site's scan lines and vignette over everything. Rajdhani and Share Tech Mono, as in the game and the site; the note in Gigabull Accent; the bull icon and pixel logo from gigabull_art and gigabull-game.
 
 ## Build
 
@@ -32,7 +33,7 @@ The built plugins are in `build/GigabullTuner_artefacts/Release/`. On macOS, Xco
 
 Tests:
 
-- `GigabullTunerTests`: pitch detection, note math and the display smoothing, no JUCE needed.
+- `GigabullTunerTests`: pitch detection, note math, the display smoothing and the pitch bar motion, no JUCE needed.
 - `GigabullTunerHostCheck`: loads the built VST3 the way a host does and checks the layouts, the parameters, pass-through, mute and saved state.
 - `GigabullTunerEditorCheck`: plays plucked strings through the plugin in real time, checks what the window shows, and saves pictures of it. Run it with a folder for the pictures as its argument.
 
@@ -53,11 +54,11 @@ Other formats install to `~/Library/Audio/Plug-Ins/Components` (AU) and `~/Libra
 
 - **JUCE license:** JUCE is AGPLv3 or a paid license. Free personal use is fine. Releasing the plugin closed source needs a JUCE license (the free Personal tier covers small revenue).
 - **Plugin ids:** manufacturer code `Gbul`, plugin code `GbTn`, bundle id `net.gigabull.tuner`. Change them in `CMakeLists.txt` before the first release if you want others: hosts key saved sessions on them.
-- **Art:** only the band's own fonts and images are bundled. The third-party fonts in gigabull_art (Burn Rubber, DIN Pro, Seven Segment, Pixeboy) are left out.
+- **Art and fonts:** the band's own Gigabull Accent font, bull icon and pixel logo, plus Rajdhani (Indian Type Foundry) and Share Tech Mono (Carrois Type Design), unchanged, under the SIL Open Font License 1.1 (`assets/fonts/*-OFL.txt`); they are the fonts the game's Auris kit bundles. The colors and shapes follow Auris (BSD 3-Clause, by PointSource) and gigabull.net, redrawn in JUCE with no Auris code copied. Burn Rubber, DIN Pro and the other third-party fonts in gigabull_art are left out.
 
 ## Layout
 
-- `source/dsp/`: pitch detection, note math and display smoothing in plain C++.
-- `source/plugin/`: the JUCE processor, background analysis thread, look and feel, and the window.
+- `source/dsp/`: pitch detection, note math, display smoothing and the pitch bar motion in plain C++.
+- `source/plugin/`: the JUCE processor, background analysis thread, look and feel, the window and its scan-line overlay.
 - `tests/`: the three test programs above.
-- `assets/`: fonts, icon and logo.
+- `assets/`: fonts with their licenses, icon and logo.
