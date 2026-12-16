@@ -1,7 +1,7 @@
 // Builds the tuner's processor and editor without a host, plays strings into it at real-time
 // pace, checks what the editor would show, and saves pictures of the editor.
 //
-//   GigabullTunerEditorCheck [folder for pictures]
+//   FlauxFinderEditorCheck [folder for pictures]
 //
 // On Linux without a display, run it under xvfb-run.
 
@@ -25,7 +25,7 @@ void expect (bool condition, const juce::String& message)
 }
 
 /** Plays a plucked string, or silence when frequency is 0, for the given time, in 512 sample blocks at real-time pace. */
-void play (GigabullTunerProcessor& processor, double frequency, double seconds)
+void play (FlauxFinderProcessor& processor, double frequency, double seconds)
 {
     constexpr double sampleRate = 48000.0;
     juce::AudioBuffer<float> buffer (2, 512);
@@ -69,7 +69,7 @@ int main (int argumentCount, char* arguments[])
     if (folder != juce::File())
         folder.createDirectory();
 
-    GigabullTunerProcessor processor;
+    FlauxFinderProcessor processor;
     processor.setPlayConfigDetails (2, 2, 48000.0, 512);
     processor.prepareToPlay (48000.0, 512);
     std::unique_ptr<juce::AudioProcessorEditor> editor (processor.createEditorIfNeeded());
@@ -93,7 +93,29 @@ int main (int argumentCount, char* arguments[])
             "a 5 string bass low B 28 cents flat shows B0 -28 (shows " + juce::String (shown.cents.load(), 2) + ")");
     savePicture (*editor, folder, "tuner-flat-bass.png");
 
-    if (auto* reference = processor.state().getParameter (ParameterIds::referencePitch.getParamID()))
+    // The A4 adjuster's + button steps the reference a whole hertz.
+    auto* reference = processor.state().getParameter (ParameterIds::referencePitch.getParamID());
+    juce::Button* stepUp = nullptr;
+    std::function<void (juce::Component&)> findStepUp = [&] (juce::Component& parent)
+    {
+        for (auto* child : parent.getChildren())
+        {
+            if (auto* button = dynamic_cast<juce::Button*> (child); button != nullptr && button->getButtonText() == "+")
+                stepUp = button;
+            findStepUp (*child);
+        }
+    };
+    findStepUp (*editor);
+    expect (stepUp != nullptr, "has the A4 adjuster's + button");
+    if (stepUp != nullptr)
+    {
+        stepUp->triggerClick();
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+    }
+    const auto steppedPitch = reference != nullptr ? reference->convertFrom0to1 (reference->getValue()) : 0.0f;
+    expect (std::abs (steppedPitch - 441.0f) < 0.01f, "+ steps A4 from 440 to 441 Hz (shows " + juce::String (steppedPitch, 2) + ")");
+
+    if (reference != nullptr)
         reference->setValueNotifyingHost (reference->convertTo0to1 (432.0f));
     play (processor, 432.0, 1.0);
     expect (shown.hasNote.load() && shown.midiNote.load() == 69 && shown.inTune.load(), "432 Hz is A4 in tune with the reference at 432");

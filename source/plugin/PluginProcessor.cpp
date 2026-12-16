@@ -4,50 +4,48 @@
 
 namespace gigabull::tuner
 {
-GigabullTunerProcessor::GigabullTunerProcessor()
+FlauxFinderProcessor::FlauxFinderProcessor()
     : juce::AudioProcessor (BusesProperties()
                                 .withInput ("Input", juce::AudioChannelSet::stereo(), true)
                                 .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      parameters (*this, nullptr, "GigabullTuner", createLayout())
+      parameters (*this, nullptr, "FlauxFinder", createLayout())
 {
     referencePitch = parameters.getRawParameterValue (ParameterIds::referencePitch.getParamID());
-    mute = parameters.getRawParameterValue (ParameterIds::mute.getParamID());
 }
 
-GigabullTunerProcessor::~GigabullTunerProcessor()
+FlauxFinderProcessor::~FlauxFinderProcessor()
 {
     analysisThread.stop();
 }
 
-juce::AudioProcessorValueTreeState::ParameterLayout GigabullTunerProcessor::createLayout()
+juce::AudioProcessorValueTreeState::ParameterLayout FlauxFinderProcessor::createLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
 
     layout.add (std::make_unique<juce::AudioParameterFloat> (
         ParameterIds::referencePitch,
         "Reference A4",
-        juce::NormalisableRange<float> (430.0f, 450.0f, 0.1f),
+        juce::NormalisableRange<float> (430.0f, 450.0f, 1.0f),
         440.0f,
         juce::AudioParameterFloatAttributes()
             .withLabel ("Hz")
-            .withStringFromValueFunction ([] (float value, int) { return juce::String (value, 1); })));
+            .withStringFromValueFunction ([] (float value, int) { return juce::String (juce::roundToInt (value)); })));
 
-    layout.add (std::make_unique<juce::AudioParameterBool> (ParameterIds::mute, "Mute", false));
     return layout;
 }
 
-void GigabullTunerProcessor::prepareToPlay (double sampleRate, int maximumBlockSize)
+void FlauxFinderProcessor::prepareToPlay (double sampleRate, int maximumBlockSize)
 {
     monoMix.setSize (1, std::max (maximumBlockSize, 512));
     analysisThread.prepare (sampleRate);
 }
 
-void GigabullTunerProcessor::releaseResources()
+void FlauxFinderProcessor::releaseResources()
 {
     analysisThread.stop();
 }
 
-bool GigabullTunerProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+bool FlauxFinderProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
     const auto output = layouts.getMainOutputChannelSet();
     if (output != juce::AudioChannelSet::mono() && output != juce::AudioChannelSet::stereo())
@@ -55,7 +53,7 @@ bool GigabullTunerProcessor::isBusesLayoutSupported (const BusesLayout& layouts)
     return layouts.getMainInputChannelSet() == output;
 }
 
-void GigabullTunerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+void FlauxFinderProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
     const auto inputs = getTotalNumInputChannels();
@@ -77,23 +75,20 @@ void GigabullTunerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
             monoMix.applyGain (0, 0, length, 1.0f / static_cast<float> (inputs));
         analysisThread.pushSamples (monoMix.getReadPointer (0), length);
     }
-
-    if (mute->load() >= 0.5f)
-        buffer.clear();
 }
 
-juce::AudioProcessorEditor* GigabullTunerProcessor::createEditor()
+juce::AudioProcessorEditor* FlauxFinderProcessor::createEditor()
 {
-    return new GigabullTunerEditor (*this);
+    return new FlauxFinderEditor (*this);
 }
 
-void GigabullTunerProcessor::getStateInformation (juce::MemoryBlock& destination)
+void FlauxFinderProcessor::getStateInformation (juce::MemoryBlock& destination)
 {
     if (const auto xml = parameters.copyState().createXml())
         copyXmlToBinary (*xml, destination);
 }
 
-void GigabullTunerProcessor::setStateInformation (const void* data, int sizeInBytes)
+void FlauxFinderProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     if (const auto xml = getXmlFromBinary (data, sizeInBytes); xml != nullptr && xml->hasTagName (parameters.state.getType()))
         parameters.replaceState (juce::ValueTree::fromXml (*xml));
@@ -102,5 +97,5 @@ void GigabullTunerProcessor::setStateInformation (const void* data, int sizeInBy
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new gigabull::tuner::GigabullTunerProcessor();
+    return new gigabull::tuner::FlauxFinderProcessor();
 }

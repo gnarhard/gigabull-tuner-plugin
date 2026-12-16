@@ -17,9 +17,6 @@ struct DisplayState
 
     float barCents = 0.0f;      // where the pitch bar reaches: negative is flat, drawn left
     float barBrightness = 0.0f; // 0 to 1
-    float signalLevel = 0.0f;   // input level, 0 to 1
-    bool held = false;
-    bool blinkOn = true;
 
     bool operator== (const DisplayState&) const = default;
 };
@@ -29,7 +26,7 @@ class TunerDisplayComponent : public juce::Component
 {
 public:
     static constexpr int designWidth = 600;
-    static constexpr int designHeight = 400;
+    static constexpr int designHeight = 366;
 
     explicit TunerDisplayComponent (GigabullLookAndFeel& gigabullLookAndFeel);
 
@@ -37,21 +34,19 @@ public:
     void paint (juce::Graphics& graphics) override;
 
     /** Where the editor puts its controls. */
-    static juce::Rectangle<int> referenceSliderArea() { return { 96, 355, 196, 22 }; }
+    static juce::Rectangle<int> referenceAdjusterArea() { return { 430, 31, 136, 26 }; }
     static juce::Rectangle<int> holdButtonArea() { return { 262, 305, 76, 22 }; }
-    static juce::Rectangle<int> muteButtonArea() { return { 472, 351, 100, 30 }; }
 
 private:
     void paintFrame (juce::Graphics& graphics) const;
     void paintHeader (juce::Graphics& graphics) const;
-    void paintStatusChip (juce::Graphics& graphics) const;
+    void paintReferenceAdjuster (juce::Graphics& graphics) const;
     void paintPanel (juce::Graphics& graphics, juce::Rectangle<float> area, const juce::String& title,
                      const juce::String& code, bool accent) const;
     void paintNote (juce::Graphics& graphics) const;
     void paintFrequency (juce::Graphics& graphics) const;
     void paintOffset (juce::Graphics& graphics) const;
     void paintMeter (juce::Graphics& graphics) const;
-    void paintFooter (juce::Graphics& graphics) const;
 
     juce::Colour readingColour() const;
 

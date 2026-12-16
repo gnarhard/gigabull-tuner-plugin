@@ -1,7 +1,7 @@
 // Loads the built VST3 the way a host does, plays a string into it, and checks
-// pass-through, mute, the saved state and that it can make an editor.
+// pass-through, the saved state and that it can make an editor.
 //
-//   GigabullTunerHostCheck "<path>/Gigabull Tuner.vst3"
+//   FlauxFinderHostCheck "<path>/Flaux Finder.vst3"
 //
 // On Linux without a display, run it under xvfb-run.
 
@@ -49,7 +49,7 @@ int main (int argumentCount, char* arguments[])
 {
     if (argumentCount < 2)
     {
-        std::printf ("usage: GigabullTunerHostCheck <plugin.vst3>\n");
+        std::printf ("usage: FlauxFinderHostCheck <plugin.vst3>\n");
         return 2;
     }
 
@@ -63,7 +63,7 @@ int main (int argumentCount, char* arguments[])
         return 1;
 
     const auto& description = *found.getFirst();
-    expect (description.name == "Gigabull Tuner", "named Gigabull Tuner (" + description.name + ")");
+    expect (description.name == "Flaux Finder", "named Flaux Finder (" + description.name + ")");
     expect (description.manufacturerName == "Gigabull", "made by Gigabull (" + description.manufacturerName + ")");
     expect (! description.isInstrument, "an effect, not an instrument");
 
@@ -84,9 +84,8 @@ int main (int argumentCount, char* arguments[])
     expect (plugin->setBusesLayout (layout), "accepts a stereo track");
 
     auto* reference = findParameter (*plugin, "Reference A4");
-    auto* mute = findParameter (*plugin, "Mute");
-    expect (reference != nullptr && mute != nullptr, "has Reference A4 and Mute parameters");
-    if (reference == nullptr || mute == nullptr)
+    expect (reference != nullptr, "has the Reference A4 parameter");
+    if (reference == nullptr)
         return 1;
     expect (reference->getText (reference->getValue(), 16).startsWith ("440"), "reference defaults to 440 Hz");
 
@@ -110,21 +109,14 @@ int main (int argumentCount, char* arguments[])
             for (int index = 0; index < blockSize; ++index)
                 largestDifference = std::max (largestDifference, std::abs (buffer.getSample (channel, index) - input.getSample (channel, index)));
     }
-    expect (largestDifference <= 1.0e-9f, "passes audio through untouched while unmuted");
-
-    mute->setValueNotifyingHost (1.0f);
-    fillPluck (buffer, detunedA, sampleRate, clock);
-    plugin->processBlock (buffer, midi);
-    expect (buffer.getMagnitude (0, blockSize) <= 1.0e-9f, "silences the output when muted");
+    expect (largestDifference <= 1.0e-9f, "passes audio through untouched");
 
     reference->setValueNotifyingHost ((432.0f - 430.0f) / (450.0f - 430.0f)); // the parameter's 430 to 450 Hz range
     juce::MemoryBlock saved;
     plugin->getStateInformation (saved);
-    mute->setValueNotifyingHost (0.0f);
     reference->setValueNotifyingHost (reference->getDefaultValue());
     plugin->setStateInformation (saved.getData(), static_cast<int> (saved.getSize()));
-    expect (mute->getValue() >= 0.5f && reference->getText (reference->getValue(), 16).startsWith ("432"),
-            "restores mute and a 432 Hz reference from saved state");
+    expect (reference->getText (reference->getValue(), 16).startsWith ("432"), "restores a 432 Hz reference from saved state");
 
     editor.reset();
     plugin->releaseResources();

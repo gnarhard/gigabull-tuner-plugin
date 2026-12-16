@@ -1,5 +1,5 @@
 // Tests for the tuner's pitch detection and display logic. Each test names the bug it guards.
-// Runs without JUCE: cmake --build build --target GigabullTunerTests && ctest --test-dir build
+// Runs without JUCE: cmake --build build --target FlauxFinderTests && ctest --test-dir build
 
 #include "../source/dsp/NoteMath.h"
 #include "../source/dsp/PitchDetector.h"

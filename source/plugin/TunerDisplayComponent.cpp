@@ -9,10 +9,11 @@ namespace
 {
     constexpr float meterRange = 50.0f;     // cents each side of the centre
     constexpr float centsPerSegment = 2.5f; // the bar is cut into Auris segments this wide
-    const juce::Rectangle<float> frameArea { 8.0f, 8.0f, 584.0f, 384.0f };
+    const juce::Rectangle<float> frameArea { 8.0f, 8.0f, 584.0f, 350.0f };
     const juce::Rectangle<float> notePanel { 28.0f, 96.0f, 184.0f, 112.0f };
-    const juce::Rectangle<float> frequencyPanel { 224.0f, 96.0f, 168.0f, 112.0f };
-    const juce::Rectangle<float> offsetPanel { 404.0f, 96.0f, 168.0f, 112.0f };
+    const juce::Rectangle<float> offsetPanel { 224.0f, 96.0f, 168.0f, 112.0f };
+    const juce::Rectangle<float> frequencyPanel { 404.0f, 96.0f, 168.0f, 112.0f };
+    const juce::Rectangle<float> adjusterChip { 392.0f, 28.0f, 180.0f, 32.0f };
     const juce::Rectangle<float> meterPanel { 28.0f, 220.0f, 544.0f, 118.0f };
     const juce::Rectangle<float> trough { 52.0f, 272.0f, 496.0f, 28.0f };
     constexpr float panelHeaderHeight = 26.0f;
@@ -99,12 +100,11 @@ void TunerDisplayComponent::paint (juce::Graphics& graphics)
     graphics.setImageResamplingQuality (juce::Graphics::lowResamplingQuality);
     paintFrame (graphics);
     paintHeader (graphics);
-    paintStatusChip (graphics);
+    paintReferenceAdjuster (graphics);
     paintNote (graphics);
-    paintFrequency (graphics);
     paintOffset (graphics);
+    paintFrequency (graphics);
     paintMeter (graphics);
-    paintFooter (graphics);
 }
 
 void TunerDisplayComponent::paintFrame (juce::Graphics& graphics) const
@@ -128,70 +128,42 @@ void TunerDisplayComponent::paintFrame (juce::Graphics& graphics) const
 
 void TunerDisplayComponent::paintHeader (juce::Graphics& graphics) const
 {
-    const auto logoArea = juce::Rectangle<float> (28.0f, 26.0f, static_cast<float> (logo.getWidth()) * 1.6f,
-                                                  static_cast<float> (logo.getHeight()) * 1.6f);
-    drawTinted (graphics, logo, logoArea.expanded (2.0f), Palette::gold.withAlpha (0.12f)); // gb-glow
-    drawTinted (graphics, logo, logoArea, Palette::gold);
+    const auto logoHeight = static_cast<float> (logo.getHeight()) * 1.6f;
+    const juce::Rectangle<float> bull { 28.0f, 26.0f, logoHeight, logoHeight };
+    const auto logoArea = juce::Rectangle<float> (bull.getRight() + 10.0f, 26.0f, static_cast<float> (logo.getWidth()) * 1.6f, logoHeight);
+    for (const auto& [image, area] : { std::pair { &bullIcon, bull }, std::pair { &logo, logoArea } })
+    {
+        drawTinted (graphics, *image, area.expanded (2.0f), Palette::gold.withAlpha (0.12f)); // gb-glow
+        drawTinted (graphics, *image, area, Palette::gold);
+    }
 
+    // The plugin's name under the logo, then the HUD caption.
+    const juce::String name ("FLAUX FINDER");
+    const auto nameFont = style.displayFont (18.0f, true);
+    const auto nameWidth = juce::GlyphArrangement::getStringWidth (nameFont, name);
     graphics.setColour (Palette::gold);
-    graphics.setFont (style.displayFont (26.0f, true));
-    graphics.drawText ("TUNER", juce::Rectangle<float> (logoArea.getRight() + 12.0f, 24.0f, 110.0f, 40.0f),
-                       juce::Justification::centredLeft);
+    graphics.setFont (nameFont);
+    graphics.drawText (name, juce::Rectangle<float> (28.0f, 66.0f, nameWidth + 4.0f, 22.0f), juce::Justification::centredLeft);
 
     graphics.setColour (Palette::cyan);
     graphics.setFont (style.monoFont (12.0f).withExtraKerningFactor (0.25f));
-    graphics.drawText (juce::String (juce::CharPointer_UTF8 ("// GUITAR \xc2\xb7 BASS \xc2\xb7 CHROMATIC")), juce::Rectangle<float> (28.0f, 70.0f, 340.0f, 14.0f),
+    graphics.drawText ("// CHROMATIC", juce::Rectangle<float> (28.0f + nameWidth + 14.0f, 66.0f, 200.0f, 22.0f),
                        juce::Justification::centredLeft);
 }
 
-void TunerDisplayComponent::paintStatusChip (juce::Graphics& graphics) const
+void TunerDisplayComponent::paintReferenceAdjuster (juce::Graphics& graphics) const
 {
-    const juce::Rectangle<float> chip { 392.0f, 30.0f, 180.0f, 28.0f };
-    auto accent = Palette::textMuted;
-    juce::String text = "NO SIGNAL";
-    if (state.held)
-    {
-        accent = Palette::gold;
-        text = "HOLD";
-    }
-    else if (state.hasNote)
-    {
-        accent = Palette::cyan;
-        text = "SIGNAL LOCK";
-    }
-
-    const auto outline = chamferedRectangle (chip, 7.0f);
-    graphics.setColour (accent.withAlpha (0.06f));
+    // The chip the A4 adjuster sits in; the editor puts the value box and buttons at referenceAdjusterArea.
+    const auto outline = chamferedRectangle (adjusterChip, 7.0f);
+    graphics.setColour (Palette::gold.withAlpha (0.05f));
     graphics.fillPath (outline);
-    graphics.setColour (accent.withAlpha (0.4f));
+    graphics.setColour (Palette::borderBright);
     graphics.strokePath (outline, juce::PathStrokeType (1.0f));
 
-    // The status dot blinks like the site's live markers while a string is locked.
-    const auto dotOn = ! state.hasNote || state.held || state.blinkOn;
-    const juce::Rectangle<float> dot { chip.getX() + 12.0f, chip.getCentreY() - 3.5f, 7.0f, 7.0f };
-    if (dotOn && accent != Palette::textMuted)
-    {
-        graphics.setColour (accent.withAlpha (0.3f));
-        graphics.fillEllipse (dot.expanded (3.0f));
-    }
-    graphics.setColour (dotOn ? accent : accent.withAlpha (0.25f));
-    graphics.fillEllipse (dot);
-
-    graphics.setColour (accent);
+    graphics.setColour (Palette::textMuted);
     graphics.setFont (style.monoFont (11.0f).withExtraKerningFactor (0.2f));
-    graphics.drawText (text, juce::Rectangle<float> (chip.getX() + 26.0f, chip.getY(), 100.0f, chip.getHeight()),
+    graphics.drawText ("A4", juce::Rectangle<float> (adjusterChip.getX() + 12.0f, adjusterChip.getY(), 26.0f, adjusterChip.getHeight()),
                        juce::Justification::centredLeft);
-
-    // Input level: six bars rising left to right.
-    for (int bar = 0; bar < 6; ++bar)
-    {
-        const auto height = 4.0f + 2.0f * static_cast<float> (bar);
-        const juce::Rectangle<float> box { chip.getRight() - 46.0f + 6.0f * static_cast<float> (bar), chip.getCentreY() + 7.0f - height,
-                                           4.0f, height };
-        const auto lit = state.signalLevel * 6.0f > static_cast<float> (bar) + 0.5f;
-        graphics.setColour (lit ? Palette::cyan : Palette::borderBright);
-        graphics.fillRect (box);
-    }
 }
 
 void TunerDisplayComponent::paintPanel (juce::Graphics& graphics, juce::Rectangle<float> area, const juce::String& title,
@@ -239,14 +211,7 @@ void TunerDisplayComponent::paintNote (juce::Graphics& graphics) const
 {
     paintPanel (graphics, notePanel, "NOTE", state.hasNote ? "MIDI " + juce::String (state.midiNote) : "MIDI --", false);
 
-    const juce::Rectangle<float> bull { notePanel.getX() + 14.0f, notePanel.getY() + 46.0f, 48.0f, 48.0f };
-    if (state.hasNote && state.inTune)
-        for (auto grow : { 6.0f, 3.0f })
-            drawTinted (graphics, bullIcon, bull.expanded (grow), Palette::cyan.withAlpha (0.15f));
-    drawTinted (graphics, bullIcon, bull, state.hasNote ? readingColour() : Palette::textMuted.withAlpha (0.3f));
-
-    const juce::Rectangle<float> area { notePanel.getX() + 70.0f, notePanel.getY() + panelHeaderHeight + 4.0f,
-                                        notePanel.getWidth() - 80.0f, notePanel.getHeight() - panelHeaderHeight - 8.0f };
+    const auto area = notePanel.withTrimmedTop (panelHeaderHeight + 4.0f).reduced (10.0f, 4.0f);
     graphics.setColour (readingColour());
     if (! state.hasNote)
     {
@@ -375,16 +340,4 @@ void TunerDisplayComponent::paintMeter (juce::Graphics& graphics) const
                        juce::Justification::centredRight);
 }
 
-void TunerDisplayComponent::paintFooter (juce::Graphics& graphics) const
-{
-    const auto slider = referenceSliderArea().toFloat();
-    graphics.setFont (style.monoFont (11.0f).withExtraKerningFactor (0.2f));
-    graphics.setColour (Palette::textMuted);
-    graphics.drawText ("A4 REF", juce::Rectangle<float> (28.0f, slider.getY(), 64.0f, slider.getHeight()), juce::Justification::centredLeft);
-    graphics.setColour (Palette::textPrimary);
-    graphics.setFont (style.monoFont (14.0f));
-    graphics.drawText (juce::String (state.referencePitch, 1) + " HZ",
-                       juce::Rectangle<float> (slider.getRight() + 12.0f, slider.getY(), 100.0f, slider.getHeight()),
-                       juce::Justification::centredLeft);
-}
 } // namespace gigabull::tuner

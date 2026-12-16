@@ -3,7 +3,7 @@
 namespace gigabull::tuner
 {
 AnalysisThread::AnalysisThread()
-    : juce::Thread ("Gigabull Tuner analysis")
+    : juce::Thread ("Flaux Finder analysis")
 {
 }
 
@@ -26,7 +26,7 @@ void AnalysisThread::prepare (double sampleRate)
     detector.prepare (sampleRate);
     tracker.reset();
     hopSeconds = PitchDetectorSettings {}.hopSeconds;
-    publish (tracker.display(), {});
+    publish (tracker.display());
 
     startThread (juce::Thread::Priority::low);
 }
@@ -61,7 +61,7 @@ void AnalysisThread::run()
         {
             detector.reset();
             tracker.reset();
-            publish (tracker.display(), {});
+            publish (tracker.display());
         }
         wasAnalysing = isAnalysing;
 
@@ -76,7 +76,7 @@ void AnalysisThread::run()
                 if (detector.push (samples, piece) > 0)
                 {
                     const auto reading = detector.latestReading();
-                    publish (tracker.update (reading, referencePitch.load(), hopSeconds), reading);
+                    publish (tracker.update (reading, referencePitch.load(), hopSeconds));
                 }
                 samples += piece;
                 remaining -= piece;
@@ -87,13 +87,12 @@ void AnalysisThread::run()
     }
 }
 
-void AnalysisThread::publish (const TunerDisplay& shown, const PitchReading& reading)
+void AnalysisThread::publish (const TunerDisplay& shown)
 {
     display.midiNote.store (shown.midiNote);
     display.cents.store (static_cast<float> (shown.cents));
     display.frequency.store (static_cast<float> (shown.frequency));
     display.inTune.store (shown.inTune);
-    display.levelDecibels.store (static_cast<float> (reading.levelDecibels));
     display.hasNote.store (shown.hasNote);
 }
 } // namespace gigabull::tuner

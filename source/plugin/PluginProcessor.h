@@ -9,14 +9,13 @@ namespace gigabull::tuner
 namespace ParameterIds
 {
     inline const juce::ParameterID referencePitch { "referencePitch", 1 };
-    inline const juce::ParameterID mute { "mute", 1 };
 } // namespace ParameterIds
 
-class GigabullTunerProcessor : public juce::AudioProcessor
+class FlauxFinderProcessor : public juce::AudioProcessor
 {
 public:
-    GigabullTunerProcessor();
-    ~GigabullTunerProcessor() override;
+    FlauxFinderProcessor();
+    ~FlauxFinderProcessor() override;
 
     void prepareToPlay (double sampleRate, int maximumBlockSize) override;
     void releaseResources() override;
@@ -50,11 +49,10 @@ private:
 
     juce::AudioProcessorValueTreeState parameters;
     std::atomic<float>* referencePitch = nullptr;
-    std::atomic<float>* mute = nullptr;
 
     AnalysisThread analysisThread;
     juce::AudioBuffer<float> monoMix;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GigabullTunerProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FlauxFinderProcessor)
 };
 } // namespace gigabull::tuner

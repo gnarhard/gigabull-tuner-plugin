@@ -52,8 +52,8 @@ public:
                                bool highlighted, bool down) override;
     void drawButtonText (juce::Graphics& graphics, juce::TextButton& button, bool highlighted, bool down) override;
 
-    void drawLinearSlider (juce::Graphics& graphics, int x, int y, int width, int height, float position,
-                           float minimum, float maximum, juce::Slider::SliderStyle style, juce::Slider& slider) override;
+    /** The A4 adjuster's value box, in Share Tech Mono. */
+    juce::Label* createSliderTextBox (juce::Slider& slider) override;
 
 private:
     juce::Typeface::Ptr semiBoldTypeface, boldTypeface, monoTypeface, accentTypeface;

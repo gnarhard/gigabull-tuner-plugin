@@ -19,7 +19,6 @@ struct PublishedDisplay
     std::atomic<float> cents { 0.0f };
     std::atomic<float> frequency { 0.0f };
     std::atomic<bool> inTune { false };
-    std::atomic<float> levelDecibels { -120.0f };
 };
 
 /**
@@ -47,7 +46,7 @@ public:
 
 private:
     void run() override;
-    void publish (const TunerDisplay& shown, const PitchReading& reading);
+    void publish (const TunerDisplay& shown);
 
     juce::AbstractFifo queue { 1 };
     std::vector<float> queueStorage, drained;

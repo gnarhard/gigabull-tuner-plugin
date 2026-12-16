@@ -49,9 +49,10 @@ GigabullLookAndFeel::GigabullLookAndFeel()
     setColour (juce::TextButton::buttonOnColourId, Palette::gold);
     setColour (juce::TextButton::textColourOffId, Palette::gold);
     setColour (juce::TextButton::textColourOnId, Palette::background);
-    setColour (juce::Slider::trackColourId, Palette::gold);
-    setColour (juce::Slider::backgroundColourId, Palette::inset);
-    setColour (juce::Slider::thumbColourId, Palette::bright);
+    setColour (juce::Slider::textBoxTextColourId, Palette::textPrimary);
+    setColour (juce::Slider::textBoxBackgroundColourId, Palette::inset);
+    setColour (juce::Slider::textBoxOutlineColourId, Palette::border);
+    setColour (juce::Slider::textBoxHighlightColourId, Palette::gold.withAlpha (0.35f));
     setColour (juce::TooltipWindow::backgroundColourId, Palette::inset);
     setColour (juce::TooltipWindow::textColourId, Palette::textPrimary);
     setColour (juce::TooltipWindow::outlineColourId, Palette::borderBright);
@@ -117,30 +118,10 @@ void GigabullLookAndFeel::drawButtonText (juce::Graphics& graphics, juce::TextBu
     graphics.drawText (button.getButtonText().toUpperCase(), button.getLocalBounds(), juce::Justification::centred);
 }
 
-void GigabullLookAndFeel::drawLinearSlider (juce::Graphics& graphics, int x, int y, int width, int height, float position,
-                                            float, float, juce::Slider::SliderStyle, juce::Slider& slider)
+juce::Label* GigabullLookAndFeel::createSliderTextBox (juce::Slider& slider)
 {
-    // An Auris segmented bar: the filled segments in gold, the leading one glowing.
-    constexpr int segments = 20;
-    constexpr float gap = 2.0f;
-    const auto area = juce::Rectangle<float> (static_cast<float> (x), static_cast<float> (y),
-                                              static_cast<float> (width), static_cast<float> (height))
-                          .withSizeKeepingCentre (static_cast<float> (width), 10.0f);
-    const auto segmentWidth = (area.getWidth() - gap * (segments - 1)) / segments;
-    const auto filled = juce::jlimit (1, segments, juce::roundToInt ((position - area.getX()) / area.getWidth() * segments));
-    const auto track = slider.findColour (juce::Slider::trackColourId);
-
-    for (int segment = 0; segment < segments; ++segment)
-    {
-        const auto box = juce::Rectangle<float> (area.getX() + segment * (segmentWidth + gap), area.getY(), segmentWidth, area.getHeight());
-        const auto lit = segment < filled;
-        if (segment == filled - 1)
-        {
-            graphics.setColour (track.withAlpha (0.35f));
-            graphics.fillRect (box.expanded (1.5f));
-        }
-        graphics.setColour (lit ? track.withAlpha (slider.isMouseOverOrDragging() ? 1.0f : 0.85f) : Palette::borderBright);
-        graphics.fillRect (box);
-    }
+    auto* label = juce::LookAndFeel_V4::createSliderTextBox (slider);
+    label->setFont (monoFont (15.0f));
+    return label;
 }
 } // namespace gigabull::tuner
